@@ -1,0 +1,11 @@
+# rabbitmq-alarm-spec
+## 规则描述
+1. 分模块队列配置：
+   - 横幅识别：`warning_banner`，离岗识别：`warning_absent`，徘徊识别：`warning_loitering`，聚集识别：`warning_gathering`；
+   - 所有队列/消息均配置持久化（队列durable=true，消息delivery_mode=2）。
+2. 消息格式为JSON，需包含`alarm_time`、`event_id`、`alarm_type`、`content`、`message_id`字段，分模块消息需符合对应格式规范（如横幅消息含confidence字段）。
+3. 消息发送采用aio-pika异步方式，禁止阻塞主线程；发送失败重试（最多3次），重试失败记录ERROR日志。
+4. 消费端规则：
+   - 仅消息成功写入MySQL（含queue_name字段）后发送ACK确认；
+   - 保证幂等性，重复消息不重复写入；
+   - 消费失败重新入队（最多5次），仍失败则记录ERROR日志并停止消费。
